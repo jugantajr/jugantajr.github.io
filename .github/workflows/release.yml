@@ -1,0 +1,37 @@
+name: Auto Minify and Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Minify JavaScript and CSS
+        run: |
+          npx -y terser myscripts.js -o myscripts.js -c -m
+          npx -y clean-css-cli -o Styles/navigation.css Styles/navigation.css
+          npx -y clean-css-cli -o Styles/pagestyle.css Styles/pagestyle.css
+
+      - name: Force push to release branch
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b release
+
+          git commit -am "🚀 Auto-minified production release" || echo "No changes to commit"
+          git push -f origin release
